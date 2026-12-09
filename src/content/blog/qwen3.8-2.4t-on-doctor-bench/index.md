@@ -1,7 +1,7 @@
 ---
 title: 'Benchmarking Qwen3.8-2.4T on doctor-bench'
 description: 'Qwen3.8-2.4T at its maximum reasoning effort ties Kimi K3.1 Pro for the best doctor-bench score so far. At low effort it trails by two to three points.'
-publishDate: 2026-12-09
+publishDate: 2026-11-21
 tags:
   - ai
   - llm
