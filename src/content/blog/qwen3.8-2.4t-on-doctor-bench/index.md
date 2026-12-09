@@ -245,7 +245,7 @@ apart, though: only about 93 requests fit at once (126 without MTP), because the
 memory from the KV cache, and the first token waits 80 s. For a shared endpoint I'd keep the
 standard recipe.
 
-With requests arriving at random (Poisson arrivals)
+With requests arriving at random (Poisson arrivals, as in my [users post](/blog/how-many-users-on-one-b300))
 the two end up level. At about 3.5 chat requests per second, around 70 requests are running at any
 moment with either configuration, each gets about 25 tok/s, and the median first token takes under
 half a second. That's roughly 280 people sending one message a minute.

@@ -1,8 +1,8 @@
 ---
 title: 'How many users can one 8×B300 server serve?'
-description: 'Eight open-weight models on one 8×B300 node: from 14 to 200 fast chats at once, and several times more people once you count the time they spend reading.'
+description: 'Nine open-weight models on one 8×B300 node: from 8 to 200 fast chats at once, and several times more people once you count the time they spend reading.'
 publishDate: 2026-11-16
-draft: true
+draft: false
 tags:
   - ai
   - llm
@@ -67,7 +67,8 @@ The node is the same 8×B300 server as in my earlier posts (268 GiB per GPU). I 
 at a time, each with the vLLM settings it was scored with on
 [doctor-bench](/blog/frontier-models-on-doctor-bench), including its speculative decoding:
 MTP for GLM, DSpark for DeepSeek and DFlash for MiMo. Kimi K3.1 Pro ran in its standard
-configuration and also with DSpark. Mistral Large 4 ran on half the node (TP4), as it was
+configuration and also with DSpark, and Qwen3.8-2.4T with its published recipe and also with
+MTP-3 (multi-token prediction, 3 draft tokens). Mistral Large 4 ran on half the node (TP4), as it was
 served for doctor-bench, so a full node holds two copies and roughly doubles its numbers.
 
 There are two workloads, both with synthetic text of fixed length:
@@ -211,6 +212,8 @@ points. A "+" means it still passed at the highest concurrency I tested:
 | Mistral Large 4 (half node) | 8 | 32 | 4 | 64 |
 | Kimi K3.1 Pro + DSpark | 20 | 64 (max seqs) | 32 | 32 |
 | Kimi K3.1 Pro | 14 | 32 | 4 | 16 |
+| Qwen3.8-2.4T + MTP-3 | 23 | 110 | 32 | 32 |
+| Qwen3.8-2.4T | 8 | 150 | 4 | 81 |
 
 The small-active-parameter models with speculative decoding are in a different league.
 MiMo-V2.6-Flash keeps 200 chats at 50 tok/s and still gives 30 tok/s to each of 512.
@@ -218,7 +221,7 @@ DeepSeek-V4.1-Flash-1017 is limited by its recipe, which allows 128 sequences: b
 requests just queue. With 512 sequences **and** CUDA graphs captured for the larger
 speculative batches, it still gives 21 tok/s to 512 chats. Raising only the sequence limit
 makes it slower, a trap I described in the
-[Kimi K3.1 Pro post](/blog/kimi-k3.1-pro-on-doctor-bench).
+[Kimi K3.1 Pro post](/blog/kimi-k31-pro-on-doctor-bench).
 
 At the other end, Kimi K3.1 Pro serves about 14 fast chats and 32 usable ones. It's a 2.8T
 parameter model, and a single user already gets only 73 tok/s, so there's little room before
@@ -261,16 +264,20 @@ fixed-concurrency curve at the same number of running requests:
 | Kimi K3.1 Pro + DSpark | 1.63 | 18 | 47 tok/s | 0.5 / 2.5 s | -8% | ~120 |
 | Kimi K3.1 Pro | 1.37 | 26 | 30 tok/s | 0.5 / 1 s | -26% | ~110 |
 | Kimi K3.1 Pro | 2.75 | 91 | 16 tok/s | 0.5 / 2.5 s | -23% | ~260 |
+| Qwen3.8-2.4T + MTP-3 | 1.68 | 24 | 36 tok/s | 0.5 / 1 s | -23% | ~120 |
+| Qwen3.8-2.4T + MTP-3 | 3.34 | 71 | 25 tok/s | 0.5 / 2.5 s | -2% | ~270 |
+| Qwen3.8-2.4T | 1.67 | 28 | 30 tok/s | 0.5 / 2.5 s | -42% | ~130 |
+| Qwen3.8-2.4T | 3.59 | 70 | 25 tok/s | 0.5 / 2.5 s | -15% | ~280 |
 
-Most models lose speed per user under random arrivals, by up to 28%: MiMo-V2.6-Flash, Muse,
-Mistral and Kimi lose 22–28% at the lower rate. The probable cause is that with a steady
+Most models lose speed per user under random arrivals, by up to 42%: MiMo-V2.6-Flash, Muse,
+Mistral and Kimi lose 22–28% at the lower rate, and Qwen3.8-2.4T 23% with MTP and 42% without. The probable cause is that with a steady
 trickle of arrivals, most decode steps also carry a prefill. The loss usually shrinks near
 saturation (MiMo-Flash −1%, MiMo-Pro −3%), but not for Kimi, which loses 23% with its KV
 cache full. GLM-5.3-Flash doesn't change, GLM-5.3 goes both ways (−9% and +17%), and
 DeepSeek is 26–47% *faster* than its fixed-concurrency tests suggest, which I can't explain
 yet. The median first token is as good or better with random arrivals, because prefills no
 longer come in bursts, although the 95th percentile is sometimes worse. In practice, I would
-discount fixed-concurrency numbers by up to a quarter.
+discount fixed-concurrency numbers by a quarter, and more for some models.
 
 ## From requests to people
 
@@ -301,7 +308,7 @@ they usually carry long prompts, so the long-prompt column is the one to look at
   400–500 or more usable ones. Kimi K3.1 Pro serves 14 and 32.
 - Counting people instead of requests multiplies those numbers by 3 to 8 for chat. It doesn't
   for agents.
-- Test with random arrivals. Fixed concurrency flatters most models by up to a quarter.
+- Test with random arrivals. Fixed concurrency flatters most models by a quarter or more.
 - If you serve a model with speculative decoding at high concurrency, check that vLLM
   captures CUDA graphs for concurrency × (draft tokens + 1) tokens. Otherwise the server gets
   slower as you add requests.
@@ -333,6 +340,8 @@ requests.
 | Mistral Large 4 (half node) | 106 · 0.25 s | 102 · 0.75 s | 82 · 0.75 s | 64 · 2.5 s | 46 · 2.5 s | 33 · 5 s | 20 · 5 s | 20 · 20 s | 19 · 80 s |
 | Kimi K3.1 Pro + DSpark | 160 · 0.08 s | 102 · 0.5 s | 83 · 0.5 s | 56 · 0.5 s | 40 · 0.5 s | 28 · 2.5 s |  |  |  |
 | Kimi K3.1 Pro | 73 · 0.25 s | 86 · 0.75 s | 60 · 1 s | 48 · 1 s | 39 · 2.5 s | 28 · 5 s | 19 · 5 s | 13 · 7.5 s | 13 · 80 s |
+| Qwen3.8-2.4T + MTP-3 | 150 · 0.25 s | 123 · 0.25 s | 84 · 0.5 s | 62 · 0.5 s | 41 · 0.5 s | 28 · 0.5 s | 18 · 0.5 s | 13 · 7.5 s | 13 · 80 s |
+| Qwen3.8-2.4T | 129 · 0.25 s | 117 · 0.5 s | 86 · 0.75 s | 76 · 2.5 s | 52 · 2.5 s | 34 · 2.5 s | 22 · 2.5 s | 13 · 2.5 s | 13 · 80 s |
 
 Long prompts, 16k → 2k tokens:
 
@@ -347,3 +356,5 @@ Long prompts, 16k → 2k tokens:
 | Mistral Large 4 (half node) | 100 · 2.5 s | 79 · 2.5 s | 50 · 10 s | 34 · 10 s | 20 · 10 s | 11 · 20 s | 10 · 640 s |
 | Kimi K3.1 Pro + DSpark | 167 · 0.75 s | 106 · 1 s | 53 · 1 s | 35 · 1 s | 32 · 80 s |  |  |
 | Kimi K3.1 Pro | 79 · 0.75 s | 63 · 2.5 s | 44 · 7.5 s | 30 · 20 s | 24 · 10 s | 16 · 160 s | 15 · 640 s |
+| Qwen3.8-2.4T + MTP-3 | 177 · 1 s | 112 · 1 s | 56 · 1 s | 37 · 1 s |  | 17 · 80 s |  |
+| Qwen3.8-2.4T | 127 · 1 s | 93 · 2.5 s | 60 · 7.5 s | 37 · 7.5 s | 25 · 7.5 s | 13 · 5 s | 12 · 640 s |
