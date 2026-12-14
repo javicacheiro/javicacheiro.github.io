@@ -38,6 +38,9 @@ Qwen3.8-2.4T at maximum effort score 93.4 and 93.5, and Qwen4-35B-A3B with think
 3B active parameters, scores 86.8. Most of the gap comes from answers it never finishes: one in ten
 runs out of tokens, even with a budget of 65,536.
 
+On agentic tasks, where it gets a shell and half an hour, the order reverses: in
+[sysadmin-bench](/blog/sysadmin-bench) Ergo is the strongest of the four models I tested.
+
 <figure class="ml">
   <svg viewBox="0 0 640 724" role="img" aria-label="Mean task success over 14 doctor-bench benchmarks: Qwen3.8-2.4T, effort xhigh † 93.5; Kimi K3.1 Pro, thinking max † 93.4; Mistral Large 4, high effort † 92.6; Kimi K3 ‡ 91.7; GLM-5.3 91.6; Kimi K3.1 Pro 91.4; GLM-5.3-Flash 90.9; Qwen3.8-27B + LoRA, thinking * 89.8; DeepSeek-V4.1-Flash-1017 89.3; Qwen3.8-2.4T, effort low 89.1; Qwen3.8-27B + LoRA 88.6; Mistral Large 4 88.6; DeepSeek-V4.1-Flash 88.6; MiMo-V2.6-Pro 88.4; Nemotron Super VL + LoRA 88.4; Qwen4-35B-A3B, thinking * 86.8; Nemotron Super VL, thinking * 84.2; MiMo-V2.6-Flash 84.2; Qwen3.8-27B, thinking * 83.6; Ergo, thinking § 82.4; Qwen3.8-27B 82.0; Qwen4-35B-A3B 80.6; Muse-Spark-Open 80.4; Kolibri-1 + LoRA 78.9; Nemotron Super VL 78.7; Qwen3-4B + 7 domain LoRAs 68.6; Kolibri-1 60.5; Qwen3-4B 51.3.">
       <line x1="230" x2="230" y1="8" y2="690" stroke="var(--grid)" stroke-width="1"/>
